@@ -1,0 +1,40 @@
+timing:
+  tz: Asia/Kolkata
+  decision_time: "09:00"     # signals may use only information available at/before this time
+news:
+  lookback_hours: 24
+
+backtest:
+  start: "2024-01-01"
+  end: null
+  initial_capital: 1000000     # INR
+  mode: delivery               # delivery | intraday
+  hold_days: 1                 # delivery: exit at the open, N trading days after entry
+  slippage_bps: 5              # applied against you on every fill
+  risk_free_rate: 0.0          # idle cash earns nothing in this engine, so rf>0 would bias Sharpe down
+
+risk:
+  per_position_weight: 0.05
+  max_positions: 10
+  max_new_trades_per_day: 5
+  max_gross_exposure: 0.80
+  min_abs_score: 0.30
+  min_confidence: 0.50
+  max_annual_vol: 0.60
+  max_adv_pct: 0.01            # never exceed 1% of 20d average daily traded value
+  drawdown_halt: 0.15
+
+# Approximate NSE charges. CHECK against your broker's current charge sheet before quoting results.
+costs:
+  brokerage_delivery_pct: 0.0
+  brokerage_intraday_pct: 0.0003
+  brokerage_cap: 20.0
+  stt_delivery_buy: 0.001
+  stt_delivery_sell: 0.001
+  stt_intraday_sell: 0.00025
+  exchange_txn: 0.0000297
+  sebi: 0.000001
+  stamp_delivery_buy: 0.00015
+  stamp_intraday_buy: 0.00003
+  gst: 0.18
+  dp_charge_sell: 15.34

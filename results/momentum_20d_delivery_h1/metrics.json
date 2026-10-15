@@ -1,0 +1,42 @@
+{
+  "strategy": {
+    "total_return": -0.15036215422228838,
+    "cagr": -0.058101140331095924,
+    "ann_vol": 0.027516039429038543,
+    "sharpe": -2.1611862703118625,
+    "sortino": -2.298730402053932,
+    "max_drawdown": -0.15036215422228838,
+    "calmar": -0.38640800693239546,
+    "n_days": 686,
+    "turnover_x_per_year": 29.821128714085475,
+    "avg_exposure": 0.055704200199876486,
+    "n_trades": 1136,
+    "hit_rate": 0.3926056338028169,
+    "avg_trade_return_net": -0.004025980709114921,
+    "profit_factor": 0.6065965850006908,
+    "total_costs": 96772.1751464549,
+    "cost_drag_pct_of_capital": 0.0967721751464549,
+    "gross_pnl": -53589.97907583414,
+    "net_pnl": -150362.15422228904
+  },
+  "benchmark": {
+    "total_return": 0.28981912553102274,
+    "cagr": 0.09800020419871003,
+    "ann_vol": 0.14289695800823968,
+    "sharpe": 0.7258453807474319,
+    "sortino": 1.027046451585086,
+    "max_drawdown": -0.16389936998890597,
+    "calmar": 0.597929108606967,
+    "n_days": 686,
+    "turnover_x_per_year": 0.0,
+    "avg_exposure": NaN,
+    "n_trades": 0,
+    "hit_rate": NaN,
+    "avg_trade_return_net": NaN,
+    "profit_factor": NaN,
+    "total_costs": 0.0,
+    "cost_drag_pct_of_capital": 0.0,
+    "gross_pnl": 0.0,
+    "net_pnl": 0.0
+  }
+}
