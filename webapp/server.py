@@ -5,6 +5,7 @@ Paper trading and backtests only. Nothing here can place an order.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -20,6 +21,38 @@ HYBRID_HOLD = HybridNewsPrice.default_hold
 
 STATIC = Path(__file__).parent / "static"
 app = FastAPI(title="MarketMind AI", docs_url="/api/docs", redoc_url=None)
+
+
+PUBLIC = os.environ.get("MM_PUBLIC") == "1"
+ADMIN_PASSWORD = os.environ.get("MM_PASSWORD", "")
+
+
+def _is_admin(request) -> bool:
+    """True when the request carries the owner's password (HTTP Basic, any user name)."""
+    import base64
+    import hmac
+    h = request.headers.get("authorization", "")
+    if not ADMIN_PASSWORD or not h.lower().startswith("basic "):
+        return False
+    try:
+        pw = base64.b64decode(h[6:]).decode().split(":", 1)[1]
+    except Exception:
+        return False
+    return hmac.compare_digest(pw, ADMIN_PASSWORD)
+
+
+@app.middleware("http")
+async def _guard(request, call_next):
+    """Hosted copy. Anyone may read the simple view. The Lab and every action that starts a job, changes settings or
+    deletes a run needs the owner's password. With no password set, public mode is fully read-only."""
+    from fastapi.responses import Response
+    writes = request.method not in ("GET", "HEAD", "OPTIONS")
+    owner_only = writes or request.url.path.startswith("/lab")
+    if ADMIN_PASSWORD and owner_only and not _is_admin(request):
+        return Response("Owner password needed.", status_code=401, headers={"WWW-Authenticate": 'Basic realm="MarketMind"'})
+    if PUBLIC and not ADMIN_PASSWORD and writes:
+        return JSONResponse({"detail": "This is a public read-only copy. Run it yourself to start jobs."}, status_code=403)
+    return await call_next(request)
 
 
 @app.exception_handler(FileNotFoundError)

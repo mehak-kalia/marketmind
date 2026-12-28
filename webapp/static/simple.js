@@ -127,7 +127,7 @@ function renderEmpty(d) {
     ${line(d.articles_in_window > 0, `${d.articles_in_window} article${d.articles_in_window === 1 ? "" : "s"} in the 24 hours before the decision${g.news_last ? `; newest arrived ${age(g.news_last)}` : ""}`)}
     ${line(g.waiting_to_read === 0 && d.articles_in_window > 0, `${g.waiting_to_read || 0} recent article${g.waiting_to_read === 1 ? " is" : "s are"} still waiting for the model to read`)}
   </ul>
-  ${real ? `<div class="row gap"><button class="btn" id="upd">Update everything now</button><span class="sub" id="updmsg">Gets prices, imports news, then has the model read the newest articles (about 40).</span></div><div class="log" id="updlog" hidden></div>` : ""}
+  ${real && !d.public ? `<div class="row gap"><button class="btn" id="upd">Update everything now</button><span class="sub" id="updmsg">Gets prices, imports news, then has the model read the newest articles (about 40).</span></div><div class="log" id="updlog" hidden></div>` : ""}
   <p class="hint">Prefer to control each step? Use the <a href="/lab">Lab view</a>. You can also switch to Demo at the top.</p>`;
   $("#upd")?.addEventListener("click", updateAll);
 }

@@ -1,0 +1,16 @@
+# Render blueprint: New + > Blueprint, pick this repo. Secrets are asked for in the dashboard (sync: false).
+services:
+  - type: web
+    name: marketmind
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/status?world=demo
+    envVars:
+      - key: MM_PUBLIC
+        value: "1"
+      - key: BUNDLE_REPO
+        sync: false            # your-github-name/your-repo
+      - key: GITHUB_TOKEN
+        sync: false            # fine-grained token with read access to Contents of that repo
+      - key: MM_PASSWORD
+        sync: false            # your own password for the Lab and the job buttons

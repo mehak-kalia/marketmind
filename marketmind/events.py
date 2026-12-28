@@ -179,6 +179,38 @@ def _store(conn, news_id, symbol, model, row, raw):
     conn.commit()
 
 
+_SCHEMA_HINT = ("Return one JSON object with exactly these keys: evidence_quote (string), subject (one of "
+                "main_subject, one_of_several, passing_mention, different_entity), event_type (one of earnings, guidance, "
+                "order_win, regulatory_legal, management, mna_stake, analyst_rating, dividend_buyback, product_expansion, "
+                "price_move_only, other, not_applicable), direction (positive, negative, neutral), magnitude (low, medium, high).")
+
+
+def _json_only(raw: str) -> str:
+    """Some hosted models wrap the JSON in code fences or add a sentence; keep just the object."""
+    a, b = raw.find("{"), raw.rfind("}")
+    return raw[a:b + 1] if a >= 0 and b > a else raw
+
+
+def _api_chat(model: str, system: str, user: str) -> str:
+    """One call to an OpenAI-compatible chat endpoint (Gemini, Groq, OpenRouter...). Retries when rate-limited."""
+    import os
+    import requests
+    base = os.environ.get("MM_LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai").rstrip("/")
+    key = os.environ.get("MM_LLM_API_KEY")
+    if not key:
+        raise RuntimeError("MM_LLM_API_KEY is not set")
+    body = {"model": model, "temperature": 0, "response_format": {"type": "json_object"},
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+    for attempt in range(6):
+        r = requests.post(base + "/chat/completions", headers={"Authorization": f"Bearer {key}"}, json=body, timeout=90)
+        if r.status_code in (429, 500, 502, 503, 504):        # free tiers rate-limit: wait and try again
+            time.sleep(min(60, 4 * 2 ** attempt))
+            continue
+        r.raise_for_status()
+        return r.json()["choices"][0]["message"]["content"]
+    raise RuntimeError("the model API kept refusing (rate limit?)")
+
+
 def extract_one(conn, news_id, symbol, company_name, title, summary, model=MODEL):
     """Returns (row_dict, was_cached). Raises on model/JSON failure so the caller can count it."""
     _ensure_schema(conn)
@@ -198,6 +230,10 @@ def extract_one(conn, news_id, symbol, company_name, title, summary, model=MODEL
             w = ev["evidence_quote"].split()
             w.insert(len(w) // 2, "reportedly")
             ev["evidence_quote"] = " ".join(w)
+    elif model.startswith("api:"):                           # a hosted model (free API): same prompt, same checks
+        user = f"Target: {company_name} ({symbol}) | Text: {text}"
+        raw = _api_chat(model[4:], SYSTEM + "\n" + _SCHEMA_HINT, user)
+        ev = json.loads(Event.model_validate_json(_json_only(raw)).model_dump_json())
     else:
         import ollama                                        # imported late: the app runs without Ollama installed
         user = f"Target: {company_name} ({symbol}) | Text: {text}"

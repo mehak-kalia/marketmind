@@ -1,0 +1,43 @@
+name: nightly
+
+on:
+  schedule:
+    - cron: "30 1 * * *"       # 07:00 India time, before the 09:00 decision time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      MM_LLM_API_KEY: ${{ secrets.MM_LLM_API_KEY }}
+      MM_LLM_MODEL: ${{ vars.MM_LLM_MODEL || 'gemini-3.1-flash-lite' }}
+      NIGHTLY_LIMIT: ${{ vars.NIGHTLY_LIMIT || '300' }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Restore yesterday's data (model answers, prices, runs)
+        run: |
+          python -m scripts.bundle fetch "$GITHUB_REPOSITORY" data bundle-full.tar.gz || echo "first run, starting empty"
+      - name: Prices, news, model reading, backtests
+        run: python -m scripts.nightly
+      - name: Pack
+        run: |
+          python -m scripts.bundle pack full bundle-full.tar.gz
+          python -m scripts.bundle pack site bundle-site.tar.gz 75
+      - name: Publish to the 'data' release
+        run: |
+          gh release view data >/dev/null 2>&1 || gh release create data --title "data" --notes "Nightly data bundle. Do not edit." --latest=false
+          gh release upload data bundle-full.tar.gz bundle-site.tar.gz --clobber

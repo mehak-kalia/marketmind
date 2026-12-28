@@ -1,0 +1,43 @@
+# Whole project on one server:  docker compose up -d --build
+# Data (prices, news, saved runs, model answers) lives in ./data, ./news_raw and ./results on the server.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MM_PUBLIC: "1"                 # with MM_PASSWORD set in .env: Lab and job buttons need the password
+    volumes:
+      - ./data:/app/data
+      - ./news_raw:/app/news_raw
+      - ./results:/app/results
+      - ./demo_data:/app/demo_data
+      - ./results_demo:/app/results_demo
+    expose: ["8000"]
+
+  nightly:                           # run on demand by cron:  docker compose run --rm nightly
+    build: .
+    profiles: ["jobs"]
+    env_file: .env
+    environment:
+      MM_PUBLIC: "0"
+    volumes:
+      - ./data:/app/data
+      - ./news_raw:/app/news_raw
+      - ./results:/app/results
+      - ./.git:/app/.git
+    command: ["python", "-m", "scripts.nightly"]
+
+  caddy:                             # automatic HTTPS when SITE_ADDRESS is a real domain
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [app]
+
+volumes:
+  caddy_data:

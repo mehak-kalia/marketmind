@@ -179,6 +179,10 @@ def ollama_models(timeout: float = 1.5) -> dict:
     t.join(timeout)
     if t.is_alive() and not out["error"]:
         out["error"] = "Ollama did not answer in time"
+    import os
+    if os.environ.get("MM_LLM_API_KEY"):                              # a hosted model counts as available too
+        out["models"] = out["models"] + ["api:" + os.environ.get("MM_LLM_MODEL", "gemini-3.1-flash-lite")]
+        out["running"] = True
     return out
 
 
@@ -1009,7 +1013,8 @@ def outlook(world: str, model: str, as_of: Optional[str] = None, mode: str = "co
     shown = dict(sorted(((k, v) for k, v in stocks.items() if k in keep), key=lambda kv: -key(kv[1])))
     fields = ("symbol", "company", "score", "confidence", "strength", "n_used", "basis", "agree", "headline")
     brief = lambda s: {k: s[k] for k in fields}
-    return _clean({"date": str(t.date()), "articles_in_window": n_art, "world": world, "model": model, "mode": mode,
+    import os
+    return _clean({"public": os.environ.get("MM_PUBLIC") == "1" and not os.environ.get("MM_PASSWORD"), "date": str(t.date()), "articles_in_window": n_art, "world": world, "model": model, "mode": mode,
                    "rises": [brief(s) for s in rises[:limit]], "falls": [brief(s) for s in falls[:limit]],
                    "n_rises": len(rises), "n_falls": len(falls),
                    "ignored": sum(1 for s in stocks.values() if s["direction"] == "none" and s["items"]),

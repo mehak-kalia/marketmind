@@ -1,0 +1,2 @@
+# 07:30 India time, every day (server clock is UTC: 02:00 UTC). Reads the day's news before the 09:00 decision time.
+0 2 * * * cd /home/ubuntu/MarketMind && git pull -q && docker compose run --rm nightly >> /home/ubuntu/nightly.log 2>&1
