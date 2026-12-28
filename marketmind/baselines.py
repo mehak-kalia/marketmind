@@ -69,4 +69,10 @@ class Momentum:
                        evidence=[{"lookback_return": r}]) for s, r in scored[: self.top_k] if r > 0]
 
 
-REGISTRY = {"naive_sentiment": NaiveSentiment, "momentum": Momentum}
+from marketmind.quant import (MACD, Breakout55, BollingerReversion, EMACross, MACross, MomentumRotation,  # noqa: E402
+                              PriceTrend, RSIReversion)
+
+REGISTRY = {"naive_sentiment": NaiveSentiment, "momentum": Momentum, "price_trend": PriceTrend,
+            "sma_cross": MACross, "ema_cross": EMACross, "macd": MACD, "breakout_55": Breakout55,
+            "rsi_reversion": RSIReversion, "bollinger_reversion": BollingerReversion,
+            "momentum_rotation": MomentumRotation}

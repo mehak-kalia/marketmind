@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MarketMind: what the news says about Nifty 50 stocks</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/simple.css">
+</head>
+<body class="simple">
+<header class="top">
+  <div><span class="brand-name">MarketMind</span><span class="brand-sub">What this morning's news says about Nifty 50 stocks</span></div>
+  <div class="top-right">
+    <div class="world" role="group" aria-label="Data set"><button data-world="real" aria-pressed="true">Your data</button><button data-world="demo" aria-pressed="false">Demo</button></div>
+    <a class="lab" href="/lab">Lab view</a>
+  </div>
+</header>
+<div class="tabbar" role="tablist" aria-label="Sections">
+  <button role="tab" id="t-picks" aria-selected="true">Today's picks</button>
+  <button role="tab" id="t-why" aria-selected="false">How it decided</button>
+</div>
+<main id="main" tabindex="-1"><div id="banner"></div><div id="view" aria-live="polite"></div></main>
+<footer>News-based estimates for learning and paper trading. Not investment advice. This app never places an order.</footer>
+<script src="/static/simple.js"></script>
+</body>
+</html>

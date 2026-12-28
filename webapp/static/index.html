@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MarketMind AI</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <nav class="rail" aria-label="Main">
+    <div class="brand">
+      <span class="brand-name">MarketMind</span>
+      <span class="brand-sub">News-driven paper trading for the Nifty 50</span>
+    </div>
+    <div class="world" role="group" aria-label="Data set">
+      <button data-world="real" aria-pressed="true">Your data</button>
+      <button data-world="demo" aria-pressed="false">Demo data</button>
+    </div>
+    <ul class="links" id="links"></ul>
+    <p class="rail-foot">Backtests and paper trading only. This app never places an order.</p>
+  </nav>
+  <main id="main" tabindex="-1">
+    <div id="banner"></div>
+    <div id="view" aria-live="polite"></div>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/static/vendor/chart.umd.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

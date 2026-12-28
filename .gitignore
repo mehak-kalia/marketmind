@@ -5,3 +5,6 @@ __pycache__/
 data/prices/
 *.db
 logs/results/
+demo_data/
+results_demo/
+results/paper_log.jsonl

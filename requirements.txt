@@ -6,3 +6,7 @@ feedparser
 yfinance
 python-dotenv
 pytest
+fastapi
+uvicorn
+pydantic
+ollama

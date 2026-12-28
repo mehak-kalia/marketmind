@@ -24,6 +24,15 @@ class MarketView:
     def symbols(self) -> list:
         return list(self._prices)
 
+    def n_visible(self, symbol: str) -> int:
+        """How many bars are strictly before the decision date."""
+        return int(self._prices[symbol].index.searchsorted(self.date, side="left"))
+
+    def full(self, symbol: str) -> pd.DataFrame:
+        """The whole history, INCLUDING bars after the decision date. Only for code that precomputes causal
+        indicators (rolling or exponential windows) and then reads row n_visible - 1; never read later rows."""
+        return self._prices[symbol]
+
     def bars(self, symbol: str, n=None) -> pd.DataFrame:
         df = self._prices[symbol]
         cut = df.index.searchsorted(self.date, side="left")
