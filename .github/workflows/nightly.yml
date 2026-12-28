@@ -36,7 +36,7 @@ jobs:
       - name: Pack
         run: |
           python -m scripts.bundle pack full bundle-full.tar.gz
-          python -m scripts.bundle pack site bundle-site.tar.gz 75
+          python -m scripts.bundle pack site bundle-site.tar.gz 14
       - name: Publish to the 'data' release
         run: |
           gh release view data >/dev/null 2>&1 || gh release create data --title "data" --notes "Nightly data bundle. Do not edit." --latest=false
