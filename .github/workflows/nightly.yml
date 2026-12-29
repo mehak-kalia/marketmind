@@ -3,6 +3,7 @@ name: nightly
 on:
   schedule:
     - cron: "30 1 * * *"       # 07:00 India time, before the 09:00 decision time
+    - cron: "17 1 * * *"
   workflow_dispatch:
 
 permissions:
