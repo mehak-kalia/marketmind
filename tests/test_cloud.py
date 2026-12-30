@@ -111,3 +111,26 @@ def test_site_bundle_keeps_only_recent_news_and_unpacks_safely(tmp_path, monkeyp
         t.add(f, arcname="../escape.txt")
     with pytest.raises(SystemExit):
         bundle.unpack(str(evil))
+
+
+def test_reading_stops_cleanly_on_budget_and_on_repeated_failures(monkeypatch):
+    from marketmind import services as S
+    S.get_world("demo")
+    monkeypatch.setattr(S, "start_extraction", lambda *a, **k: None)
+    state = {"n": 0, "stopped": False}
+
+    def job():
+        if state["stopped"]:
+            return {"state": "stopped", "done": 3, "failed": state["n"]}
+        state["n"] += 1
+        return {"state": "running", "done": 3, "total": 300, "failed": state["n"] * 10}
+
+    monkeypatch.setattr(S, "current_job", job)
+    monkeypatch.setattr(S, "stop_extraction", lambda: state.update(stopped=True))
+    out = S.extract_with_budget("demo", "m", 300, budget_s=1000, max_failed=15, poll=0.01, log=lambda m: None)
+    assert state["stopped"] and "failed" in out["stopped_because"]
+
+    state.update(n=0, stopped=False)
+    monkeypatch.setattr(S, "current_job", lambda: {"state": "stopped" if state["stopped"] else "running", "done": 1, "failed": 0})
+    out = S.extract_with_budget("demo", "m", 300, budget_s=0.05, poll=0.01, log=lambda m: None)
+    assert state["stopped"] and "time budget" in out["stopped_because"]

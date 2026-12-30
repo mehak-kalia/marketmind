@@ -568,6 +568,36 @@ def _extract_worker(job: ExtractionJob, w: World):
             conn.close()
 
 
+def extract_with_budget(world: str, model: str, limit: int, sleep: float = 0.0, since: Optional[str] = None,
+                        budget_s: float = 2400, max_failed: int = 15, poll: float = 5.0, log=print) -> dict:
+    """Read articles, but stop cleanly when the time budget is spent or the model keeps failing.
+
+    A hosted model on a free tier can rate-limit for hours. Stopping early keeps the rest of a scheduled job alive:
+    everything read so far is saved (answers are cached), and the next run carries on from there.
+    """
+    start_extraction(world, model, limit, sleep, since, None)
+    t0, why = time.time(), None
+    while True:
+        j = current_job() or {}
+        if j.get("state") not in ("starting", "running"):
+            break
+        if time.time() - t0 > budget_s:
+            why = f"time budget of {int(budget_s // 60)} min used up"
+        elif j.get("failed", 0) >= max_failed:
+            why = f"{j.get('failed')} failed calls (model limit reached?)"
+        if why:
+            log(f"   stopping: {why}")
+            stop_extraction()
+            while (current_job() or {}).get("state") in ("starting", "running"):
+                time.sleep(0.5)
+            break
+        log(f"   {j.get('done', 0)}/{j.get('total', '?')}  failed={j.get('failed', 0)}")
+        time.sleep(poll)
+    j = dict(current_job() or {})
+    j["stopped_because"] = why
+    return j
+
+
 def extraction_plan(world: str, model: str, since: Optional[str] = None) -> dict:
     w = get_world(world)
     c = w.conn()

@@ -2,8 +2,7 @@ name: nightly
 
 on:
   schedule:
-    - cron: "30 1 * * *"       # 07:00 India time, before the 09:00 decision time
-    - cron: "17 1 * * *"
+    - cron: "17 1 * * *"       # about 06:47 India time; GitHub often starts it 10-40 minutes late
   workflow_dispatch:
 
 permissions:
@@ -16,11 +15,12 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 100
     env:
       MM_LLM_API_KEY: ${{ secrets.MM_LLM_API_KEY }}
       MM_LLM_MODEL: ${{ vars.MM_LLM_MODEL || 'gemini-3.1-flash-lite' }}
-      NIGHTLY_LIMIT: ${{ vars.NIGHTLY_LIMIT || '300' }}
+      NIGHTLY_LIMIT: ${{ vars.NIGHTLY_LIMIT || '150' }}
+      NIGHTLY_MINUTES: ${{ vars.NIGHTLY_MINUTES || '40' }}
       GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -32,6 +32,8 @@ jobs:
       - name: Restore yesterday's data (model answers, prices, runs)
         run: |
           python -m scripts.bundle fetch "$GITHUB_REPOSITORY" data bundle-full.tar.gz || echo "first run, starting empty"
+      - name: Collect the latest news now (do not rely on the hourly job)
+        run: python -m scripts.collect_cloud
       - name: Prices, news, model reading, backtests
         run: python -m scripts.nightly
       - name: Pack

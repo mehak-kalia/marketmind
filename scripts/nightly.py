@@ -21,6 +21,7 @@ ap.add_argument("--model", default=os.environ.get("MM_MODEL", "api:" + os.enviro
 ap.add_argument("--limit", type=int, default=int(os.environ.get("NIGHTLY_LIMIT", 300)), help="most new articles to read")
 ap.add_argument("--days", type=int, default=3, help="only read articles from the last N days")
 ap.add_argument("--sleep", type=float, default=float(os.environ.get("NIGHTLY_SLEEP", 4)), help="seconds between model calls")
+ap.add_argument("--minutes", type=float, default=float(os.environ.get("NIGHTLY_MINUTES", 40)), help="stop reading after this long")
 a = ap.parse_args()
 
 
@@ -37,16 +38,11 @@ step("tags", "-m", "scripts.tag_news")
 
 from marketmind import services as S                        # noqa: E402
 
-print(f"\n== reading up to {a.limit} articles with {a.model}", flush=True)
+print(f"\n== reading up to {a.limit} articles with {a.model} (at most {a.minutes} min)", flush=True)
 since = str(date.today() - timedelta(days=a.days))
-S.start_extraction("real", a.model, a.limit, a.sleep, since, None)
-while True:
-    j = S.current_job() or {}
-    if j.get("state") not in ("starting", "running"):
-        break
-    print(f"   {j.get('done', 0)}/{j.get('total', '?')}", flush=True)
-    time.sleep(30)
-print("   result:", {k: j.get(k) for k in ("state", "done", "grounded", "fabricated", "empty", "failed", "error")}, flush=True)
+j = S.extract_with_budget("real", a.model, a.limit, a.sleep, since, budget_s=a.minutes * 60,
+                          log=lambda m: print(m, flush=True), poll=30)
+print("   result:", {k: j.get(k) for k in ("state", "done", "grounded", "fabricated", "empty", "failed", "error", "stopped_because")}, flush=True)
 
 print("\n== backtests for the track record", flush=True)
 for strat in ("price_trend", "grounded_agent", "hybrid_news_price"):
