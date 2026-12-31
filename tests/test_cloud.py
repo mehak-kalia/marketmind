@@ -115,7 +115,7 @@ def test_site_bundle_keeps_only_recent_news_and_unpacks_safely(tmp_path, monkeyp
 
 def test_reading_stops_cleanly_on_budget_and_on_repeated_failures(monkeypatch):
     from marketmind import services as S
-    S.get_world("demo")
+    S.get_world("demo"); S._OUTLOOK_CACHE.clear()
     monkeypatch.setattr(S, "start_extraction", lambda *a, **k: None)
     state = {"n": 0, "stopped": False}
 
@@ -134,3 +134,30 @@ def test_reading_stops_cleanly_on_budget_and_on_repeated_failures(monkeypatch):
     monkeypatch.setattr(S, "current_job", lambda: {"state": "stopped" if state["stopped"] else "running", "done": 1, "failed": 0})
     out = S.extract_with_budget("demo", "m", 300, budget_s=0.05, poll=0.01, log=lambda m: None)
     assert state["stopped"] and "time budget" in out["stopped_because"]
+
+
+def test_outlook_keeps_showing_the_last_ready_session(monkeypatch):
+    from marketmind import services as S
+    S._OUTLOOK_CACHE.clear()
+    calls = []
+
+    def fake(world, model, as_of=None, mode="combined", limit=8):
+        d = as_of or "2026-12-31"
+        calls.append(d)
+        ready = d == "2026-12-30"                      # only the previous session has read news
+        return {"date": d, "mode": mode, "n_read": 40 if ready else 1, "price_fresh": True,
+                "rises": [{"symbol": "A"}] if ready else [], "falls": [], "stocks": {}}
+
+    monkeypatch.setattr(S, "_outlook_for", fake)
+    o = S.outlook("real", "m")
+    assert o["date"] == "2026-12-30" and o["fallback"] == {"next_date": "2026-12-31", "showing": "2026-12-30"}
+    S._OUTLOOK_CACHE.clear()
+    # once the next session is ready it wins and there is no note
+    monkeypatch.setattr(S, "_outlook_for", lambda w, m, a=None, mode="combined", limit=8:
+                        {"date": a or "2026-12-31", "mode": mode, "n_read": 50, "price_fresh": True, "rises": [{}], "falls": [], "stocks": {}})
+    assert "fallback" not in S.outlook("real", "m")
+    S._OUTLOOK_CACHE.clear()
+    # nothing ready anywhere: fall through to the next session's own (empty) answer, no crash
+    monkeypatch.setattr(S, "_outlook_for", lambda w, m, a=None, mode="combined", limit=8:
+                        {"date": a or "2026-12-31", "mode": mode, "n_read": 0, "price_fresh": False, "rises": [], "falls": [], "stocks": {}})
+    assert S.outlook("real", "m")["date"] == "2026-12-31"

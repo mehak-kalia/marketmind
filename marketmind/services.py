@@ -132,6 +132,8 @@ _worlds: dict = {}
 
 
 def get_world(name: str = "real", reload: bool = False) -> World:
+    if reload:
+        _OUTLOOK_CACHE.clear()
     name = "demo" if name == "demo" else "real"
     with _lock:
         if reload or name not in _worlds:
@@ -961,7 +963,7 @@ def _price_line(p: dict) -> str:
             f"{'above' if p['dist_sma50'] >= 0 else 'below'} its 50-day average")
 
 
-def outlook(world: str, model: str, as_of: Optional[str] = None, mode: str = "combined", limit: int = 8) -> dict:
+def _outlook_for(world: str, model: str, as_of: Optional[str] = None, mode: str = "combined", limit: int = 8) -> dict:
     """Which stocks lean up or down for the next session, from news, price history, or both, with the reasoning.
 
     news      verified news only (grounded agent)
@@ -1044,7 +1046,11 @@ def outlook(world: str, model: str, as_of: Optional[str] = None, mode: str = "co
     fields = ("symbol", "company", "score", "confidence", "strength", "n_used", "basis", "agree", "headline")
     brief = lambda s: {k: s[k] for k in fields}
     import os
-    return _clean({"public": os.environ.get("MM_PUBLIC") == "1" and not os.environ.get("MM_PASSWORD"), "date": str(t.date()), "articles_in_window": n_art, "world": world, "model": model, "mode": mode,
+    n_read = sum(1 for st in stocks.values() for i in st["items"] if i["status"] != "no_event_yet")
+    last_px = max((d.index.max() for d in w.prices.values()), default=None)
+    prev_day = (t - pd.offsets.BDay(1)).normalize()
+    price_fresh = bool(last_px is not None and last_px >= prev_day)      # the bar for the day before is in
+    return _clean({"n_read": n_read, "price_fresh": price_fresh, "public": os.environ.get("MM_PUBLIC") == "1" and not os.environ.get("MM_PASSWORD"), "date": str(t.date()), "articles_in_window": n_art, "world": world, "model": model, "mode": mode,
                    "rises": [brief(s) for s in rises[:limit]], "falls": [brief(s) for s in falls[:limit]],
                    "n_rises": len(rises), "n_falls": len(falls),
                    "ignored": sum(1 for s in stocks.values() if s["direction"] == "none" and s["items"]),
@@ -1055,3 +1061,37 @@ def outlook(world: str, model: str, as_of: Optional[str] = None, mode: str = "co
                             "waiting_to_read": int(strat.counts.get("no_event_yet", 0)),
                             "stored_answers": int(len(_events_for(w, model))),
                             "price_stocks": len(prow)}})
+
+
+_OUTLOOK_CACHE: dict = {}
+MIN_READ = 5          # a session's picks count as "ready" once at least this many of its articles have been read
+
+
+def _ready(o: dict) -> bool:
+    if o["mode"] == "price":
+        return bool(o["price_fresh"]) and bool(o["rises"] or o["falls"])
+    return o["n_read"] >= MIN_READ and bool(o["rises"] or o["falls"])
+
+
+def outlook(world: str, model: str, as_of: Optional[str] = None, mode: str = "combined", limit: int = 8) -> dict:
+    """The picks to show. After 09:00 India time the next session's window has only a few hours of news, so its
+    picks are thin or empty until the nightly job has gathered and read more. Until the next session is ready,
+    keep showing the most recent session that is (up to a week back), and say so."""
+    key = (world, model, mode, limit)
+    hit = _OUTLOOK_CACHE.get(key)
+    if not as_of and hit and time.time() - hit[0] < 120:             # visitors share one answer for two minutes
+        return hit[1]
+    first = _outlook_for(world, model, as_of, mode, limit)
+    result = first
+    if not (as_of or world == "demo" or _ready(first)):
+        t0 = pd.Timestamp(first["date"])
+        for back in range(1, 6):
+            t = (t0 - pd.offsets.BDay(back)).normalize()
+            o = _outlook_for(world, model, str(t.date()), mode, limit)
+            if _ready(o):
+                o["fallback"] = {"next_date": first["date"], "showing": o["date"]}
+                result = o
+                break
+    if not as_of:
+        _OUTLOOK_CACHE[key] = (time.time(), result)
+    return result

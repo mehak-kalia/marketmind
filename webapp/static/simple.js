@@ -40,7 +40,10 @@ function renderPicks(d) {
   const none = (t) => `<div class="empty"><b>${t}</b></div>`;
   const seg = `<div class="seg" role="group" aria-label="Based on">${MODES.map(([k, l]) => `<button data-mode="${k}" aria-pressed="${k === d.mode}">${l}</button>`).join("")}</div>`;
   const total = d.n_rises + d.n_falls;
-  $("#view").innerHTML = `<h1>${esc(d.date)}</h1>${seg}<p class="sub" style="margin-top:.5rem">${MODE_TEXT[d.mode]}.</p>
+  const fb = d.fallback
+    ? `<p class="notice"><b>Showing the picks for ${esc(d.date)}.</b> The picks for ${esc(d.fallback.next_date)} appear once enough of its news has been collected and read. The daily update runs early each morning.</p>`
+    : "";
+  $("#view").innerHTML = `<h1>${esc(d.date)}</h1>${fb}${seg}<p class="sub" style="margin-top:.5rem">${MODE_TEXT[d.mode]}.</p>
   <p class="lede">${total ? `This points <b>up</b> for ${d.n_rises} stock${d.n_rises === 1 ? "" : "s"} and <b>down</b> for ${d.n_falls}${total > d.rises.length + d.falls.length ? "; the strongest are shown" : ""}. Tap one to see how it was decided.` : "Nothing gives a clear lean today."}</p>
   <div class="cols">
     <section class="col rise"><h2>May rise <small>${d.n_rises}</small></h2>${d.rises.length ? d.rises.map(pickRow).join("") : none("No stock leans up today")}</section>
